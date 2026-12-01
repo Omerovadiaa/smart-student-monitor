@@ -39,7 +39,6 @@ bgu4u
 aguda.bgu.eilat
 agudat_ariel
 runi_studentunion
-runiz_su
 aguda_hit
 agudamta
 aguda_peres
@@ -59,7 +58,6 @@ aguda_zefat
 agudatelhai
 wgstudents4u
 netanya_aguda
-agudanetanya
 ono_student
 onostudenthaifa
 colman.su
