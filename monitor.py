@@ -8,11 +8,20 @@ import urllib.error
 from datetime import datetime, timezone, timedelta
 
 GRAPH_VERSION = "v27.0"
-IG_USER_ID = os.environ["IG_USER_ID"]
-META_TOKEN = os.environ["META_TOKEN"]
-TG_TOKEN = os.environ["TELEGRAM_TOKEN"]
-TG_CHAT = os.environ["TELEGRAM_CHAT_ID"]
-GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
+
+
+def clean_env(name):
+    # Removes spaces, line breaks and invisible direction marks
+    # that sometimes sneak in when copying keys on a phone.
+    value = os.environ.get(name, "")
+    return "".join(ch for ch in value if ch.isascii() and ch.isprintable() and not ch.isspace())
+
+
+IG_USER_ID = clean_env("IG_USER_ID")
+META_TOKEN = clean_env("META_TOKEN")
+TG_TOKEN = clean_env("TELEGRAM_TOKEN")
+TG_CHAT = clean_env("TELEGRAM_CHAT_ID")
+GEMINI_KEY = clean_env("GEMINI_API_KEY")
 
 STATE_FILE = "state.json"
 ACCOUNTS_FILE = "accounts.txt"
