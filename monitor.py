@@ -26,6 +26,7 @@ GEMINI_KEY = clean_env("GEMINI_API_KEY")
 STATE_FILE = "state.json"
 ACCOUNTS_FILE = "accounts.txt"
 MAX_AGE_HOURS = 24
+BATCH_SIZE = 30  # accounts checked per run (Meta allows ~200 checks per hour)
 GEMINI_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"]
 
 
@@ -164,8 +165,16 @@ def main():
     reported = state.setdefault("reported_errors", {})
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
-    for username in load_accounts():
+    accounts = load_accounts()
+    if not accounts:
+        return
+    start = state.get("next_index", 0) % len(accounts)
+    batch = (accounts[start:] + accounts[:start])[:BATCH_SIZE]
+    checked = 0
+
+    for username in batch:
         result, err = fetch_posts(username)
+        checked += 1
 
         if err:
             error = err.get("error", {})
@@ -184,6 +193,7 @@ def main():
 
             if code in (4, 17, 32, 613):
                 print("Rate limit reached, stopping this run.")
+                checked -= 1
                 break
 
             if reported.get(username) != today:
@@ -217,6 +227,7 @@ def main():
         seen[username] = list(dict.fromkeys(post_ids + seen[username]))[:30]
         time.sleep(1)
 
+    state["next_index"] = (start + checked) % len(accounts)
     save_state(state)
 
 
