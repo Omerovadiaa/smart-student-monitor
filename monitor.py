@@ -1,44 +1,30 @@
-name: Instagram monitor
+import json
+import os
+import time
+import html
+import urllib.request
+import urllib.parse
+import urllib.error
+from datetime import datetime, timezone, timedelta
 
-on:
-  schedule:
-    - cron: "*/10 * * * *"
-  workflow_dispatch:
+GRAPH_VERSION = "v27.0"
 
-permissions:
-  contents: write
 
-concurrency:
-  group: monitor
-  cancel-in-progress: false
+def clean_env(name):
+    # Removes spaces, line breaks and invisible direction marks
+    # that sometimes sneak in when copying keys on a phone.
+    value = os.environ.get(name, "")
+    return "".join(ch for ch in value if ch.isascii() and ch.isprintable() and not ch.isspace())
 
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
 
-      - name: Run monitor
-        env:
-          META_TOKEN: ${{ secrets.META_TOKEN }}
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          IG_USER_ID: "17841464256264684"
-          TELEGRAM_CHAT_ID: "1311571292"
-        run: python3 monitor.py
+IG_USER_ID = clean_env("IG_USER_ID")
+META_TOKEN = clean_env("META_TOKEN")
+TG_TOKEN = clean_env("TELEGRAM_TOKEN")
+TG_CHAT = clean_env("TELEGRAM_CHAT_ID")
+GEMINI_KEY = clean_env("GEMINI_API_KEY")
 
-      - name: Save state
-        run: |
-          git config user.name "monitor-bot"
-          git config user.email "monitor-bot@users.noreply.github.com"
-          git add state.json
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Update state"
-          for i in 1 2 3; do
-            git pull --rebase -X theirs origin main && git push && exit 0
-            sleep 5
-          done
-          exit 1
+STATE_FILE = "state.json"
+ACCOUNTS_FILE = "accounts.txt"
+MAX_AGE_HOURS = 24
+BATCH_SIZE = 30  # accounts checked per run (Meta allows ~200 checks per hour)
+GEMINI_MODELS =
